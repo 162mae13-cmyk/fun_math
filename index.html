@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>재미있는 수학 · 주사위 소수 곱셈 대결</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* =============================================================
+   ✏️ 선생님 설정은 맨 아래 스크립트의 CONFIG 블록에서 바꾸세요.
+   (팀 색은 이 :root 변수에서 조정 가능)
+   ============================================================= */
+:root{
+  --paper:#FBF6EC;
+  --ink:#2A2E43;
+  --ink-soft:#5B6076;
+  --p1:#2F80ED; --p1-light:#7DB4FF; --p1-deep:#1B4F9C; --p1-bg:#E9F2FF;
+  --p2:#FF6B4A; --p2-light:#FFA488; --p2-deep:#D63E1E; --p2-bg:#FFEDE6;
+  --gold:#FFC93C; --gold-deep:#F0A400;
+  --slot:#FFFFFF; --slot-line:#D8CBB4;
+  --shadow:0 10px 0 rgba(0,0,0,.08);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:'Gothic A1',sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,201,60,.16), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(47,128,237,.12), transparent 44%),
+    var(--paper);
+  min-height:100%;
+  overflow-x:hidden;
+  -webkit-user-select:none;user-select:none;
+}
+.wrap{max-width:960px;margin:0 auto;padding:18px 18px 40px;min-height:100vh;display:flex;flex-direction:column}
+
+/* ---- 공용 버튼 ---- */
+.btn{
+  font-family:'Jua',sans-serif;border:none;cursor:pointer;
+  color:#fff;background:var(--ink);
+  padding:16px 30px;border-radius:var(--r-md);font-size:22px;letter-spacing:.5px;
+  box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .08s, box-shadow .08s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:0 6px 0 rgba(0,0,0,.1)}
+.btn.big{font-size:28px;padding:20px 46px}
+.btn.p1{background:var(--p1);box-shadow:0 6px 0 var(--p1-deep)}
+.btn.p2{background:var(--p2);box-shadow:0 6px 0 var(--p2-deep)}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 6px 0 var(--gold-deep)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.1);border:2px solid #EADFCB}
+
+.eyebrow{
+  display:inline-block;font-family:'Jua',sans-serif;background:var(--gold);color:var(--ink);
+  padding:6px 18px;border-radius:999px;font-size:17px;box-shadow:0 4px 0 var(--gold-deep);
+  transform:rotate(-2deg);
+}
+
+/* ---- 화면 전환 ---- */
+.screen{display:none;flex:1;flex-direction:column}
+.screen.active{display:flex;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===================== 시작 화면 ===================== */
+#start{align-items:center;justify-content:center;text-align:center;gap:10px}
+#start h1{font-family:'Jua',sans-serif;font-size:clamp(34px,7vw,58px);margin:14px 0 2px;line-height:1.1}
+#start .sub{font-size:20px;color:var(--ink-soft);font-weight:700;margin-bottom:6px}
+#start .eq-hint{font-family:'Jua',sans-serif;font-size:26px;color:var(--p2);margin-bottom:12px}
+.rules{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:8px 0 20px}
+.rule{background:#fff;border:2px solid #EFE7D6;border-radius:var(--r-md);padding:16px 18px;width:200px;box-shadow:var(--shadow)}
+.rule .ic{font-size:34px}
+.rule .t{font-family:'Jua',sans-serif;font-size:18px;margin:6px 0 4px}
+.rule .d{font-size:14px;color:var(--ink-soft);line-height:1.4}
+.setup{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin-bottom:22px}
+.field{display:flex;flex-direction:column;gap:5px;text-align:left}
+.field label{font-family:'Jua',sans-serif;font-size:15px;color:var(--ink-soft)}
+.field input{font-family:'Jua',sans-serif;font-size:20px;padding:11px 15px;border-radius:var(--r-sm);border:2px solid #E1D6BF;width:150px;background:#fff;color:var(--ink)}
+.field input.i1{border-color:var(--p1-light)}
+.field input.i2{border-color:var(--p2-light)}
+.seg{display:flex;gap:6px;background:#fff;border:2px solid #E1D6BF;border-radius:var(--r-sm);padding:5px}
+.seg button{font-family:'Jua',sans-serif;border:none;background:transparent;font-size:18px;padding:8px 15px;border-radius:8px;cursor:pointer;color:var(--ink-soft)}
+.seg button.on{background:var(--gold);color:var(--ink)}
+
+/* ===================== 상단 점수판 ===================== */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.scoreboard{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;background:#fff;border:2px solid #EFE7D6;border-radius:var(--r-md);padding:10px 14px;box-shadow:var(--shadow)}
+.team{display:flex;align-items:center;gap:10px}
+.team .name{font-family:'Jua',sans-serif;font-size:20px}
+.team.t1 .name{color:var(--p1-deep)} .team.t2 .name{color:var(--p2-deep)}
+.pips{display:flex;gap:5px}
+.pip{width:16px;height:16px;border-radius:50%;background:#E7DCC7}
+.team.t1 .pip.on{background:var(--p1)} .team.t2 .pip.on{background:var(--p2)}
+.vs-badge{font-family:'Jua',sans-serif;font-size:16px;background:var(--ink);color:#fff;padding:4px 12px;border-radius:999px}
+.round-chip{font-family:'Jua',sans-serif;font-size:15px;color:var(--ink-soft);white-space:nowrap}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:2px solid #EFE7D6;background:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+
+/* ===================== 플레이 영역 ===================== */
+#play{align-items:center}
+.turn-banner{font-family:'Jua',sans-serif;font-size:clamp(24px,5vw,38px);text-align:center;margin:6px 0 4px}
+.turn-banner .who{padding:2px 14px;border-radius:14px}
+.play-card{width:100%;max-width:720px;background:#fff;border:3px solid #EFE7D6;border-radius:var(--r-lg);padding:22px;box-shadow:0 14px 0 rgba(0,0,0,.07);margin-top:6px;transition:border-color .3s, box-shadow .3s}
+body.turn1 .play-card{border-color:var(--p1-light);box-shadow:0 14px 0 rgba(47,128,237,.16)}
+body.turn2 .play-card{border-color:var(--p2-light);box-shadow:0 14px 0 rgba(255,107,74,.16)}
+.step-tip{text-align:center;font-weight:700;color:var(--ink-soft);font-size:16px;min-height:22px;margin-bottom:6px}
+
+/* 주사위 트레이 */
+.tray{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;min-height:96px;align-items:center;margin:8px 0 4px}
+.die{
+  width:76px;height:76px;border-radius:16px;background:#fff;position:relative;cursor:pointer;
+  box-shadow:0 6px 0 rgba(0,0,0,.12), inset 0 0 0 3px #EFE7D6;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:11px;transform:rotate(-3deg);transition:transform .12s, box-shadow .12s;touch-action:none;
+}
+.die:nth-child(2n){transform:rotate(3deg)}
+.die.settled{cursor:default}
+.die.just{transform:translateY(-6px) rotate(0);box-shadow:0 12px 0 var(--gold-deep), inset 0 0 0 3px var(--gold)}
+.die .ord{position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-family:'Jua',sans-serif;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.slot.pop{animation:slotpop .34s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slotpop{0%{transform:scale(.4);opacity:.2}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.die .dot{width:13px;height:13px;border-radius:50%;background:var(--ink);align-self:center;justify-self:center}
+.die.rolling{animation:shake .45s infinite}
+@keyframes shake{0%,100%{transform:translateY(0) rotate(-6deg)}25%{transform:translateY(-6px) rotate(6deg)}50%{transform:translateY(2px) rotate(-3deg)}75%{transform:translateY(-4px) rotate(4deg)}}
+/* pip 위치 */
+.die[data-v="1"] .d5{visibility:visible}
+.die .dot{visibility:hidden}
+.die[data-v="1"] .d5{visibility:visible}
+.die[data-v="2"] .d1,.die[data-v="2"] .d9{visibility:visible}
+.die[data-v="3"] .d1,.die[data-v="3"] .d5,.die[data-v="3"] .d9{visibility:visible}
+.die[data-v="4"] .d1,.die[data-v="4"] .d3,.die[data-v="4"] .d7,.die[data-v="4"] .d9{visibility:visible}
+.die[data-v="5"] .d1,.die[data-v="5"] .d3,.die[data-v="5"] .d5,.die[data-v="5"] .d7,.die[data-v="5"] .d9{visibility:visible}
+.die[data-v="6"] .d1,.die[data-v="6"] .d3,.die[data-v="6"] .d4,.die[data-v="6"] .d6,.die[data-v="6"] .d7,.die[data-v="6"] .d9{visibility:visible}
+
+/* 식 배치 영역 */
+.equation{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px 0 6px;flex-wrap:wrap}
+.slot{
+  width:74px;height:92px;border-radius:14px;background:var(--slot);
+  border:3px dashed var(--slot-line);display:flex;align-items:center;justify-content:center;
+  font-family:'Jua',sans-serif;font-size:44px;color:var(--ink);cursor:pointer;transition:.15s;
+}
+.slot.filled{border-style:solid;border-color:var(--gold);box-shadow:0 5px 0 rgba(0,0,0,.08)}
+.slot.hot{border-color:var(--gold);background:#FFF7DF;transform:scale(1.06)}
+.op{font-family:'Jua',sans-serif;font-size:40px;color:var(--ink-soft)}
+.dotmark{font-family:'Jua',sans-serif;font-size:40px;color:var(--ink);align-self:flex-end;margin:0 2px 12px}
+.slot-label{text-align:center;font-size:13px;color:var(--ink-soft);margin-top:2px;font-weight:700}
+.play-actions{display:flex;justify-content:center;gap:12px;margin-top:16px}
+
+/* ===================== 넘겨주기 화면 ===================== */
+#pass{align-items:center;justify-content:center;text-align:center;gap:18px}
+#pass .big-emoji{font-size:66px}
+#pass h2{font-family:'Jua',sans-serif;font-size:32px;margin:0}
+#pass .next{font-family:'Jua',sans-serif;font-size:26px;padding:6px 18px;border-radius:14px}
+
+/* ===================== 결과 공개 ===================== */
+#reveal{align-items:center}
+#reveal h2{font-family:'Jua',sans-serif;font-size:30px;text-align:center;margin:4px 0 12px}
+.result-grid{display:flex;gap:14px;width:100%;max-width:760px;align-items:stretch;justify-content:center}
+.rcard{flex:1;background:#fff;border:3px solid #EFE7D6;border-radius:var(--r-lg);padding:18px;text-align:center;box-shadow:var(--shadow);position:relative;transition:.3s}
+.rcard.p1{border-color:var(--p1-light)} .rcard.p2{border-color:var(--p2-light)}
+.rcard .rname{font-family:'Jua',sans-serif;font-size:20px}
+.rcard.p1 .rname{color:var(--p1-deep)} .rcard.p2 .rname{color:var(--p2-deep)}
+.rcard .req{font-family:'Jua',sans-serif;font-size:26px;margin:8px 0 4px;color:var(--ink)}
+.rcard .rval{font-family:'Jua',sans-serif;font-size:52px;line-height:1}
+.rcard.p1 .rval{color:var(--p1)} .rcard.p2 .rval{color:var(--p2)}
+.rcard.winner{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 10px 0 var(--gold-deep)}
+.rcard .crown{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font-size:38px;opacity:0;transition:.3s}
+.rcard.winner .crown{opacity:1;top:-30px}
+.plus1{position:absolute;top:8px;right:12px;font-family:'Jua',sans-serif;color:var(--gold-deep);font-size:26px;opacity:0}
+.plus1.pop{animation:plus 1s ease forwards}
+@keyframes plus{0%{opacity:0;transform:translateY(10px) scale(.6)}30%{opacity:1;transform:translateY(-6px) scale(1.15)}100%{opacity:0;transform:translateY(-30px) scale(1)}}
+.vs-mid{display:flex;align-items:center;font-family:'Jua',sans-serif;font-size:28px;color:var(--ink-soft)}
+.reveal-actions{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+
+/* 계산 과정 패널 */
+.solution{width:100%;max-width:760px;margin-top:16px;display:none}
+.solution.show{display:block;animation:fadein .3s}
+.sol-grid{display:flex;gap:14px}
+.sol{flex:1;background:#FFFDF6;border:2px solid #EFE7D6;border-radius:var(--r-md);padding:16px}
+.sol h4{font-family:'Jua',sans-serif;margin:0 0 8px;font-size:17px}
+.sol.p1 h4{color:var(--p1-deep)} .sol.p2 h4{color:var(--p2-deep)}
+.method-tabs{display:flex;gap:6px;margin-bottom:8px}
+.method-tabs button{font-family:'Jua',sans-serif;font-size:13px;border:2px solid #E7DCC7;background:#fff;border-radius:9px;padding:4px 12px;cursor:pointer;color:var(--ink-soft)}
+.method-tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.method-body{font-size:15px;line-height:1.7;color:var(--ink)}
+.vcalc{font-family:'Jua',sans-serif;font-size:22px;line-height:1.35;text-align:right;display:inline-block;padding:8px 14px;background:#fff;border-radius:10px;border:1px solid #EFE7D6;margin:4px 0}
+.vcalc .bar{border-top:3px solid var(--ink);margin:3px 0}
+.vcalc .fin{color:var(--p2);}
+.hint{margin-top:10px;background:#FFF7DF;border:1px dashed var(--gold-deep);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.5;color:#7a5a00}
+.hint b{color:var(--gold-deep)}
+.perfect{color:#1f8a4c;font-weight:800}
+
+/* ===================== 게임 종료 ===================== */
+#over{align-items:center;justify-content:center;text-align:center;gap:8px}
+#over .trophy{font-size:80px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+#over h1{font-family:'Jua',sans-serif;font-size:clamp(32px,7vw,52px);margin:6px 0}
+#over .fin-score{font-family:'Jua',sans-serif;font-size:26px;color:var(--ink-soft);margin-bottom:18px}
+
+/* ===================== 대결 아레나(2패널) ===================== */
+.round-line{text-align:center;font-family:'Jua',sans-serif;font-size:clamp(17px,3.5vw,22px);color:var(--ink-soft);margin:2px 0 12px}
+.arena{display:flex;gap:14px;align-items:stretch;justify-content:center;width:100%}
+.ppanel{flex:1;max-width:440px;background:#fff;border:3px solid #EFE7D6;border-radius:var(--r-lg);padding:18px 14px;box-shadow:0 12px 0 rgba(0,0,0,.06);position:relative;display:flex;flex-direction:column;align-items:center;transition:transform .3s, box-shadow .3s, border-color .3s, opacity .3s}
+.ppanel.p1{border-color:var(--p1-light)} .ppanel.p2{border-color:var(--p2-light)}
+.ppanel.p1.active{box-shadow:0 12px 0 rgba(47,128,237,.18)}
+.ppanel.p2.active{box-shadow:0 12px 0 rgba(255,107,74,.18)}
+.ppanel.winner{border-color:var(--gold);box-shadow:0 12px 0 var(--gold-deep);transform:translateY(-5px)}
+.ppanel.dim{opacity:.6}
+.pname{font-family:'Jua',sans-serif;font-size:22px;margin-bottom:6px}
+.ppanel.p1 .pname{color:var(--p1-deep)} .ppanel.p2 .pname{color:var(--p2-deep)}
+.ptray{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;min-height:78px;align-items:center;margin-bottom:4px}
+.ptray .die{width:60px;height:60px;padding:9px;transform:rotate(-3deg)}
+.ptray .die:nth-child(2n){transform:rotate(3deg)}
+.ptray .die .dot{width:10px;height:10px}
+.ptray .die .ord{width:19px;height:19px;font-size:11px;top:-7px;left:-7px}
+.peq{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:8px 0 2px}
+.peq .slot{width:56px;height:72px;font-size:34px}
+.peq .op{font-size:32px}
+.peq .dotmark{font-size:34px;margin:0 1px 10px}
+.presult{font-family:'Jua',sans-serif;font-size:44px;line-height:1;min-height:48px;margin-top:6px}
+.ppanel.p1 .presult{color:var(--p1)} .ppanel.p2 .presult{color:var(--p2)}
+.pfoot{margin-top:10px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.done-badge{font-family:'Jua',sans-serif;font-size:20px;color:#1f8a4c}
+.answer-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.eqmark{font-family:'Jua',sans-serif;font-size:30px;color:var(--ink)}
+.ans-input{font-family:'Jua',sans-serif;font-size:28px;width:120px;text-align:center;padding:6px 10px;border:3px solid #E1D6BF;border-radius:12px;background:#FFFDF6;color:var(--ink)}
+.ppanel.p1 .ans-input{border-color:var(--p1-light)} .ppanel.p2 .ans-input{border-color:var(--p2-light)}
+.ans-input:focus{outline:none;border-color:var(--gold)}
+.ans-input:disabled{background:#eef0f2;color:var(--ink-soft)}
+.btn.tiny{font-size:17px;padding:9px 16px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.btn.tiny.p1{box-shadow:0 4px 0 var(--p1-deep)} .btn.tiny.p2{box-shadow:0 4px 0 var(--p2-deep)}
+.ans-fb{font-size:14px;font-weight:700;color:var(--ink-soft);min-height:18px}
+.ans-fb.ok{color:#1f8a4c} .ans-fb.no{color:var(--p2-deep)}
+.shake{animation:shake2 .35s}
+@keyframes shake2{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ppanel .crown{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font-size:36px;opacity:0;transition:.3s}
+.ppanel.winner .crown{opacity:1;top:-32px}
+.vs-col{display:flex;align-items:center}
+.vs-big{font-family:'Jua',sans-serif;font-size:30px;color:var(--ink-soft)}
+.arena-actions{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+@media (max-width:720px){
+  .arena{flex-direction:column;align-items:center}
+  .ppanel{max-width:520px;width:100%}
+  .vs-col{padding:2px 0}
+}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
+
+
+@media (max-width:640px){
+  .result-grid{flex-direction:column} .vs-mid{justify-content:center;padding:4px 0}
+  .sol-grid{flex-direction:column}
+  .rule{width:100%}
+  .die{width:64px;height:64px} .slot{width:60px;height:78px;font-size:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s!important;transition-duration:.08s!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 시작 화면 ===== -->
+  <section id="start" class="screen active">
+    <span class="eyebrow">🍊 재미있는 수학</span>
+    <h1>주사위 소수 곱셈 대결</h1>
+    <div class="sub">두 사람이 한 화면으로 번갈아 대결해요!</div>
+    <div class="eq-hint">□ × □.□□</div>
+
+    <div class="rules">
+      <div class="rule"><div class="ic">🎲</div><div class="t">주사위 굴리기</div><div class="d">주사위 4개를 굴려 나온 눈을 확인해요.</div></div>
+      <div class="rule"><div class="ic">🧩</div><div class="t">식 자동 완성</div><div class="d">굴리면 나온 <b>순서 그대로</b> <b>□ × □.□□</b> 식이 만들어져요.</div></div>
+      <div class="rule"><div class="ic">✏️</div><div class="t">답 계산해 입력</div><div class="d">곱셈 결과를 <b>직접 계산해 입력</b>! 둘 다 정답이어야 결과를 확인할 수 있어요.</div></div>
+      <div class="rule"><div class="ic">🏆</div><div class="t">점수 얻기</div><div class="d">계산 결과가 더 큰 사람이 1점! 먼저 목표 점수에 도달하면 승리!</div></div>
+    </div>
+
+    <div class="setup">
+      <div class="field"><label>파랑 선수 이름</label><input id="in-name1" class="i1" maxlength="6" value="파랑"></div>
+      <div class="field"><label>주황 선수 이름</label><input id="in-name2" class="i2" maxlength="6" value="주황"></div>
+      <div class="field"><label>목표 점수</label>
+        <div class="seg" id="target-seg">
+          <button data-v="3">3점</button>
+          <button data-v="5" class="on">5점</button>
+          <button data-v="7">7점</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn big gold" id="btn-start">게임 시작!</button>
+  </section>
+
+  <!-- ===== 대결(2인 동시) 화면 ===== -->
+  <section id="play" class="screen">
+    <div class="topbar">
+      <div class="scoreboard" id="scoreboard"></div>
+      <button class="icon-btn" id="btn-mute" title="소리 켜기/끄기">🔊</button>
+    </div>
+    <div class="round-line" id="round-line"></div>
+    <div class="arena">
+      <div class="ppanel p1" id="panel1"></div>
+      <div class="vs-col"><span class="vs-big">VS</span></div>
+      <div class="ppanel p2" id="panel2"></div>
+    </div>
+    <div class="arena-actions" id="arena-actions"></div>
+    <div class="solution" id="solution"><div class="sol-grid" id="sol-grid"></div></div>
+  </section>
+
+  <!-- ===== 게임 종료 화면 ===== -->
+  <section id="over" class="screen">
+    <div class="trophy">🏆</div>
+    <h1 id="over-title"></h1>
+    <div class="fin-score" id="over-score"></div>
+    <button class="btn big gold" id="btn-restart">다시 대결하기</button>
+  </section>
+
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* =============================================================
+   ⚙️ CONFIG — 선생님이 쉽게 바꾸는 부분
+   ============================================================= */
+const CONFIG = {
+  player1Name : "파랑",   // 시작 화면에서도 수정 가능
+  player2Name : "주황",
+  targetScore : 5,        // 먼저 이 점수에 도달하면 승리 (3·5·7 중 선택)
+  requireAnswer: true,    // 결과 확인 전에 각자 곱셈 답을 직접 계산해 입력(정답이어야 통과)
+  showSolution: true,     // 결과 화면에서 '계산 과정 보기' 제공
+  showMaxHint : true,     // '만들 수 있던 가장 큰 값' 팁 제공 (자리값 학습)
+  sound       : true,     // 효과음 사용
+  rollMs      : 700       // 주사위 굴림 애니메이션 길이(ms)
+};
+
+/* ================= 상태 ================= */
+const S = {
+  names:{1:CONFIG.player1Name,2:CONFIG.player2Name},
+  scores:{1:0,2:0},
+  round:1,
+  target:CONFIG.targetScore,
+  current:1,
+  turn:{1:null,2:null},          // 확정된 식 저장
+  // 진행 중 작업용
+  dice:[],                 // 굴려서 나온 눈(순서 고정)
+  queue:0,                 // 지금까지 넣은 개수 = 다음에 넣을 눈의 index
+  placeSeq:[],             // 넣은 순서대로의 슬롯 키(되돌리기용)
+  slots:{n:null,d1:null,d2:null,d3:null},  // 슬롯키 → 넣은 눈의 index
+  sound:CONFIG.sound
+};
+const SLOT_ORDER = ["n","d1","d2","d3"];
+const $ = s=>document.querySelector(s);
+const $$ = s=>document.querySelectorAll(s);
+
+/* ================= 화면 전환 ================= */
+function show(id){
+  $$(".screen").forEach(el=>el.classList.remove("active"));
+  $("#"+id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+/* ================= 주사위 pip 렌더 ================= */
+function dieInner(){
+  let h="";for(let i=1;i<=9;i++)h+=`<div class="dot d${i}"></div>`;return h;
+}
+
+/* ================= 점수판 ================= */
+function scoreboardHTML(){
+  const pips=(p)=>{let h="";for(let i=0;i<S.target;i++)h+=`<span class="pip ${i<S.scores[p]?'on':''}"></span>`;return h;};
+  return `
+    <div class="team t1"><span class="name">${esc(S.names[1])}</span><span class="pips">${pips(1)}</span></div>
+    <span class="vs-badge">VS</span>
+    <div class="team t2"><span class="pips">${pips(2)}</span><span class="name">${esc(S.names[2])}</span></div>
+    <span class="round-chip">· ${S.round}라운드 · 목표 ${S.target}점</span>`;
+}
+function renderScoreboards(){
+  const html=scoreboardHTML();
+  const a=$("#scoreboard");if(a)a.innerHTML=html;
+  const b=$("#scoreboard2");if(b)b.innerHTML=html;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ================= 소리 ================= */
+let AC=null;
+function beep(freq,dur=0.08,type="square",vol=0.05){
+  if(!S.sound)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=freq;o.connect(g);g.connect(AC.destination);
+    g.gain.value=vol;g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+    o.start();o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function sRoll(){let i=0;const t=setInterval(()=>{beep(180+Math.random()*220,.05,"square",.03);if(++i>6)clearInterval(t);},70);}
+function sPlace(){beep(560,.06,"triangle",.05);}
+function sWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.06),i*130));}
+function sPoint(){beep(880,.1,"triangle",.05);setTimeout(()=>beep(1174,.12,"triangle",.05),110);}
+
+/* ================= 게임 시작 ================= */
+function startGame(){
+  S.names[1]=($("#in-name1").value.trim()||"파랑").slice(0,6);
+  S.names[2]=($("#in-name2").value.trim()||"주황").slice(0,6);
+  S.scores={1:0,2:0};S.round=1;S.turn={1:null,2:null};
+  beginRound();
+}
+
+/* ================= 라운드 시작 (2인 동시, 한 화면) ================= */
+function beginRound(){
+  S.turn={1:null,2:null};
+  S.answered={1:false,2:false};
+  renderScoreboards();
+  $("#round-line").textContent=`${S.round}라운드 · 주사위를 굴리고, 계산한 답을 입력하세요!`;
+  buildPanel(1);buildPanel(2);
+  $("#arena-actions").innerHTML=`<button class="btn big gold" id="btn-check" disabled>결과 확인!</button>`;
+  $("#btn-check").onclick=revealAll;
+  const sol=$("#solution");if(sol)sol.classList.remove("show");
+  show("play");
+}
+
+/* 빈 식(슬롯) 마크업 */
+function eqHTML(p){
+  const cell=(k,label)=>`<div style="text-align:center"><div class="slot" id="slot-${p}-${k}" data-k="${k}"></div><div class="slot-label">${label}</div></div>`;
+  return cell("n","자연수")+`<div class="op">×</div>`+cell("d1","일의 자리")+`<div class="dotmark">.</div>`+cell("d2","소수 첫째")+cell("d3","소수 둘째");
+}
+
+/* 한 선수 패널 구성 */
+function buildPanel(p){
+  const el=$("#panel"+p);
+  el.className="ppanel p"+p+" active";
+  el.innerHTML=`
+    <div class="crown">👑</div>
+    <div class="plus1" id="plus${p}">+1</div>
+    <div class="pname">${esc(S.names[p])}</div>
+    <div class="ptray" id="tray${p}"></div>
+    <div class="peq" id="eq${p}">${eqHTML(p)}</div>
+    <div class="presult" id="res${p}"></div>
+    <div class="pfoot" id="foot${p}"><button class="btn ${p===1?'p1':'p2'}" id="roll${p}">🎲 주사위 굴리기</button></div>`;
+  $("#roll"+p).onclick=()=>rollFor(p);
+}
+
+/* ================= 주사위 굴리기 ================= */
+// 슬롯이 채워질 순서 (나온 순서 → 자연수 · 일의 자리 · 소수 첫째 · 소수 둘째)
+const FILL_ORDER = [["n",0],["d1",1],["d2",2],["d3",3]];
+
+/* 한 선수가 주사위 굴리기 → 자동으로 그 선수의 식 채우기 */
+function rollFor(p){
+  const btn=$("#roll"+p);if(btn)btn.disabled=true;
+  sRoll();
+  $("#tray"+p).innerHTML=[0,1,2,3].map(i=>`<div class="die rolling" data-v="${1+Math.floor(Math.random()*6)}" data-i="${i}">${dieInner()}</div>`).join("");
+  const dnodes=$$("#tray"+p+" .die");
+  const shuffle=setInterval(()=>{dnodes.forEach(d=>d.dataset.v=1+Math.floor(Math.random()*6));},80);
+  setTimeout(()=>{
+    clearInterval(shuffle);
+    const dice=[0,1,2,3].map(()=>1+Math.floor(Math.random()*6));
+    $("#tray"+p).innerHTML=dice.map((v,i)=>`<div class="die settled" data-v="${v}" data-i="${i}"><span class="ord">${i+1}</span>${dieInner()}</div>`).join("");
+    beep(660,.09,"triangle",.05);
+    autoFillPanel(p,dice);
+  },CONFIG.rollMs);
+}
+
+/* 나온 순서대로 그 선수의 식에 자동으로 채우기 */
+function autoFillPanel(p,dice){
+  let k=0;
+  (function step(){
+    if(k>=FILL_ORDER.length){
+      const dg={n:dice[0],d1:dice[1],d2:dice[2],d3:dice[3]};
+      S.turn[p]={dice:[...dice],dg,value:valueOf(dg)};
+      if(CONFIG.requireAnswer){
+        showAnswerInput(p);          // 계산값 직접 입력 단계
+      }else{
+        S.answered[p]=true;
+        $("#foot"+p).innerHTML=`<span class="done-badge">완성 ✓</span>`;
+        maybeEnableCheck();
+      }
+      return;
+    }
+    const [slot,di]=FILL_ORDER[k];
+    const cell=$("#slot-"+p+"-"+slot);
+    if(cell){cell.textContent=dice[di];cell.classList.add("filled","pop");}
+    sPlace();
+    const d=$("#tray"+p+" .die[data-i='"+di+"']");
+    if(d){d.classList.add("just");setTimeout(()=>d.classList.remove("just"),300);}
+    k++;setTimeout(step,300);
+  })();
+}
+
+/* 계산값 입력 UI 표시 */
+function showAnswerInput(p){
+  const cls=p===1?"p1":"p2";
+  $("#foot"+p).innerHTML=`
+    <div class="answer-row">
+      <span class="eqmark">=</span>
+      <input class="ans-input" id="ans${p}" type="text" inputmode="decimal" autocomplete="off" placeholder="답 입력">
+      <button class="btn tiny ${cls}" id="ansbtn${p}">확인</button>
+    </div>
+    <div class="ans-fb" id="fb${p}">곱셈 결과를 계산해 입력하세요</div>`;
+  const inp=$("#ans"+p);
+  $("#ansbtn"+p).onclick=()=>checkAnswer(p);
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();checkAnswer(p);} });
+  try{inp.focus();}catch(e){}
+}
+
+/* 정답 확인 (자연수×소수 두 자리 수의 곱) */
+function checkAnswer(p){
+  if(S.answered[p])return;
+  const inp=$("#ans"+p);if(!inp)return;
+  const raw=inp.value.trim().replace(/,/g,".");
+  const fb=$("#fb"+p);
+  if(raw===""||isNaN(Number(raw))){
+    if(fb){fb.textContent="숫자로 답을 입력해 주세요.";fb.className="ans-fb no";}
+    return;
+  }
+  const val100=Math.round(parseFloat(raw)*100);
+  if(val100===S.turn[p].value){
+    S.answered[p]=true;
+    beep(880,.1,"triangle",.05);setTimeout(()=>beep(1174,.1,"triangle",.05),100);
+    $("#foot"+p).innerHTML=`<span class="done-badge">정답! 완성 ✓</span>`;
+    maybeEnableCheck();
+  }else{
+    beep(190,.14,"sawtooth",.05);
+    if(fb){fb.textContent="앗! 다시 계산해 볼까요? 🤔";fb.className="ans-fb no";}
+    inp.classList.add("shake");setTimeout(()=>inp.classList.remove("shake"),350);
+    try{inp.select();}catch(e){}
+  }
+}
+
+/* 둘 다 정답이면 결과 확인 버튼 켜기 */
+function maybeEnableCheck(){
+  if(S.answered[1]&&S.answered[2]){
+    const b=$("#btn-check");if(b)b.disabled=false;
+    $("#round-line").textContent="둘 다 정답! ‘결과 확인!’ 을 눌러 승부를 확인하세요. 🎯";
+  }
+}
+
+/* ================= 결과(승부) ================= */
+function valueOf(dg){ // 결과×100 정수 (정확 비교용)
+  const dec=dg.d1*100+dg.d2*10+dg.d3;
+  return dg.n*dec;
+}
+function revealAll(){
+  const b=$("#btn-check");if(b)b.disabled=true;
+  const t1=S.turn[1],t2=S.turn[2];
+  let winner=0;
+  if(t1.value>t2.value)winner=1;else if(t2.value>t1.value)winner=2;
+
+  // 두 결과 동시에 카운트업
+  countUpEq($("#res1"),t1.value);
+  countUpEq($("#res2"),t2.value);
+
+  if(winner){
+    $("#panel"+winner).classList.add("winner");
+    $("#panel"+(winner===1?2:1)).classList.add("dim");
+    S.scores[winner]++;
+    renderScoreboards();
+    const pl=$("#plus"+winner);if(pl)pl.classList.add("pop");
+    setTimeout(sPoint,700);
+    const cd=winner===1?"var(--p1-deep)":"var(--p2-deep)";
+    $("#round-line").innerHTML=`<b style="color:${cd}">${esc(S.names[winner])}</b> 선수가 이겼어요! 🎉`;
+  }else{
+    $("#round-line").textContent="무승부예요! 🤝 (이번 라운드는 점수 없음)";
+  }
+
+  // 계산 과정
+  const sol=$("#solution");if(sol)sol.classList.remove("show");
+  if(CONFIG.showSolution)renderSolution();
+
+  // 다음 버튼
+  const gameOver = S.scores[1]>=S.target || S.scores[2]>=S.target;
+  let acts="";
+  if(CONFIG.showSolution)acts+=`<button class="btn ghost" id="btn-sol">📝 계산 과정 보기</button>`;
+  acts+=`<button class="btn big gold" id="btn-next">${gameOver?"🏆 최종 결과":"다음 라운드 →"}</button>`;
+  $("#arena-actions").innerHTML=acts;
+  if(CONFIG.showSolution){const sb=$("#btn-sol");sb.onclick=()=>{sol.classList.toggle("show");sb.textContent=sol.classList.contains("show")?"📝 접기":"📝 계산 과정 보기";};}
+  $("#btn-next").onclick=()=>{ gameOver?gameOver_():nextRound(); };
+}
+
+/* ================= 결과 공개 ================= */
+function fmt(intVal){ // intVal = 결과×100
+  const whole=Math.floor(intVal/100);
+  let frac=intVal%100;
+  if(frac===0)return String(whole);
+  let fs=String(frac).padStart(2,"0").replace(/0+$/,"");
+  return whole+"."+fs;
+}
+function countUpEq(el,target){
+  if(!el)return;
+  const dur=850,start=performance.now();
+  function step(now){
+    const p=Math.min(1,(now-start)/dur);
+    const eased=1-Math.pow(1-p,3);
+    const cur=Math.round(target*eased);
+    el.textContent="= "+fmt(cur);
+    if(p<1)requestAnimationFrame(step);else el.textContent="= "+fmt(target);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---- 계산 과정(세로셈/가로셈) + 최댓값 팁 ---- */
+function bestArrangement(dice){
+  const perms=permutations(dice);let best=-1,bp=null;
+  for(const p of perms){const v=p[0]*(p[1]*100+p[2]*10+p[3]);if(v>best){best=v;bp=p;}}
+  return {value:best,arr:bp};
+}
+function permutations(a){
+  if(a.length<=1)return [a];
+  const res=[];
+  a.forEach((x,i)=>{const rest=a.slice(0,i).concat(a.slice(i+1));permutations(rest).forEach(p=>res.push([x,...p]));});
+  // 중복 제거
+  const seen=new Set(),out=[];
+  res.forEach(p=>{const k=p.join(",");if(!seen.has(k)){seen.add(k);out.push(p);}});
+  return out;
+}
+function renderSolution(){
+  const build=(p)=>{
+    const t=S.turn[p],dg=t.dg;
+    const dec=`${dg.d1}.${dg.d2}${dg.d3}`;
+    const decInt=dg.d1*100+dg.d2*10+dg.d3;      // 예: 435
+    const prodInt=dg.n*decInt;                   // 예: 2610
+    const raw=(prodInt/100).toFixed(2);          // 예: "26.10"
+    const fin=fmt(t.value);                       // 예: "26.1"
+    // 세로셈
+    const vert=`<div class="vcalc">
+        <div>${dec}</div>
+        <div>× &nbsp;&nbsp;&nbsp;${dg.n}</div>
+        <div class="bar"></div>
+        <div>${raw} <span style="color:var(--ink-soft)">→</span> <span class="fin">${fin}</span></div>
+      </div>`;
+    // 가로셈
+    const horiz=`<div class="method-body">
+        ${dg.n} × ${dec} 를 계산해요.<br>
+        먼저 소수를 자연수처럼: <b>${dg.n} × ${decInt} = ${prodInt}</b><br>
+        소수 <b>두 자리</b>만큼 소수점을 찍으면 → <b>${raw}</b> = <span class="fin"><b>${fin}</b></span>
+      </div>`;
+    // 최댓값 팁
+    let hint="";
+    if(CONFIG.showMaxHint){
+      const best=bestArrangement([...t.dice]);
+      const bp=best.arr;const bestStr=`${bp[0]} × ${bp[1]}.${bp[2]}${bp[3]}`;
+      const perfect = best.value===t.value;
+      hint=`<div class="hint">💡 같은 눈 <b>[${t.dice.join(", ")}]</b> 라도 자리를 바꾸면 결과가 달라져요.
+        가장 큰 값은 <b>${bestStr} = ${fmt(best.value)}</b> 예요.
+        ${perfect?`<div class="perfect">🍀 이번엔 나온 순서가 곧 가장 큰 배치였어요!</div>`:`<br>큰 눈이 <b>자연수·일의 자리</b>에 올수록 결과가 커지죠.`}</div>`;
+    }
+    return `<div class="sol p${p}">
+        <h4>${esc(S.names[p])} 의 계산</h4>
+        <div class="method-tabs">
+          <button class="on" data-m="v">세로셈</button>
+          <button data-m="h">가로셈</button>
+        </div>
+        <div class="mb" data-p="${p}">${vert}</div>
+        <div class="mb-h" data-p="${p}" style="display:none">${horiz}</div>
+        ${hint}
+      </div>`;
+  };
+  $("#sol-grid").innerHTML=build(1)+build(2);
+  // 세로/가로 탭
+  $$("#sol-grid .sol").forEach(sol=>{
+    const tabs=sol.querySelectorAll(".method-tabs button");
+    const vb=sol.querySelector(".mb"),hb=sol.querySelector(".mb-h");
+    tabs.forEach(b=>b.addEventListener("click",()=>{
+      tabs.forEach(x=>x.classList.remove("on"));b.classList.add("on");
+      const v=b.dataset.m==="v";
+      vb.style.display=v?"":"none";hb.style.display=v?"none":"";
+    }));
+  });
+}
+
+/* ================= 라운드 / 종료 ================= */
+function nextRound(){
+  S.round++;
+  beginRound();
+}
+function gameOver_(){
+  const w = S.scores[1]>S.scores[2]?1:2;
+  $("#over-title").textContent=`${S.names[w]} 선수 승리!`;
+  $("#over-score").textContent=`${S.names[1]} ${S.scores[1]}점  :  ${S.scores[2]}점 ${S.names[2]}`;
+  show("over");sWin();confetti();
+}
+
+/* ================= 색종이(confetti) ================= */
+function confetti(){
+  const c=$("#confetti");c.style.display="block";
+  const ctx=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#2F80ED","#FF6B4A","#FFC93C","#1f8a4c","#7DB4FF"];
+  let ps=[];for(let i=0;i<140;i++)ps.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*0.4,r:5+Math.random()*7,vx:-2+Math.random()*4,vy:2+Math.random()*4,col:cols[i%cols.length],a:Math.random()*6});
+  let t0=performance.now();
+  (function loop(now){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=0.1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.col;ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6);ctx.restore();});
+    if(now-t0<3200)requestAnimationFrame(loop);else{ctx.clearRect(0,0,c.width,c.height);c.style.display="none";}
+  })(t0);
+}
+
+/* ================= 이벤트 바인딩 ================= */
+// 목표 점수 세그먼트
+$$("#target-seg button").forEach(b=>b.addEventListener("click",()=>{
+  $$("#target-seg button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");S.target=+b.dataset.v;
+}));
+$("#btn-start").onclick=startGame;
+$("#btn-restart").onclick=()=>{ $("#in-name1").value=S.names[1];$("#in-name2").value=S.names[2]; show("start"); };
+$("#btn-mute").onclick=()=>{ S.sound=!S.sound; $("#btn-mute").textContent=S.sound?"🔊":"🔇"; if(S.sound)beep(700,.08); };
+
+// 초기값 반영
+$("#in-name1").value=CONFIG.player1Name;
+$("#in-name2").value=CONFIG.player2Name;
+S.target=CONFIG.targetScore;
+$$("#target-seg button").forEach(b=>b.classList.toggle("on",+b.dataset.v===CONFIG.targetScore));
+</script>
+</body>
+</html>
